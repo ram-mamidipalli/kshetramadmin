@@ -9,11 +9,13 @@ import {
   Settings,
   ShoppingBag,
   Sparkles,
+  Star,
   Users,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { CommunitiesPanel } from './components/CommunitiesPanel';
 import { DailyBannersPanel } from './components/DailyBannersPanel';
+import { ExclusivesPanel } from './components/ExclusivesPanel';
 import { ExploreStorePanel } from './components/ExploreStorePanel';
 import { IntegrationsPanel } from './components/IntegrationsPanel';
 import { LotusRewardsPanel } from './components/LotusRewardsPanel';
@@ -25,6 +27,7 @@ import { supabase } from './lib/supabase';
 type NavSection =
   | 'overview'
   | 'banners'
+  | 'exclusives'
   | 'panchangam'
   | 'communities'
   | 'stories'
@@ -217,10 +220,11 @@ export function App() {
   const navItems: { id: NavSection; label: string; icon: React.ReactNode }[] = [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard size={17} /> },
     { id: 'banners', label: 'Daily Banners (24h)', icon: <ImageIcon size={17} /> },
+    { id: 'exclusives', label: 'Home Exclusives', icon: <Star size={17} /> },
     { id: 'panchangam', label: 'Panchangam (15-Day)', icon: <Calendar size={17} /> },
-    { id: 'communities', label: 'Communities & Access', icon: <Users size={17} /> },
+    { id: 'communities', label: 'Communities & Heads', icon: <Users size={17} /> },
     { id: 'stories', label: 'Stories & Music', icon: <BookOpen size={17} /> },
-    { id: 'puja', label: 'Puja & Priests', icon: <Flame size={17} /> },
+    { id: 'puja', label: 'Pandits & Puja', icon: <Flame size={17} /> },
     { id: 'lotus', label: 'Lotus Rewards', icon: <Sparkles size={17} /> },
     { id: 'explore_store', label: 'Store & Events', icon: <ShoppingBag size={17} /> },
     { id: 'integrations', label: 'Storage & Waitlist', icon: <Settings size={17} /> },
@@ -307,6 +311,9 @@ export function App() {
                 <button className="btn btn-primary" onClick={() => setSection('banners')}>
                   Publish 24h Daily Banner
                 </button>
+                <button className="btn btn-primary" onClick={() => setSection('exclusives')}>
+                  Manage Home Exclusives
+                </button>
                 <button className="btn btn-primary" onClick={() => setSection('panchangam')}>
                   Edit 15-Day Panchangam Sheet
                 </button>
@@ -328,6 +335,7 @@ export function App() {
         ) : null}
 
         {section === 'banners' ? <DailyBannersPanel /> : null}
+        {section === 'exclusives' ? <ExclusivesPanel /> : null}
         {section === 'panchangam' ? <PanchangamPanel /> : null}
         {section === 'communities' ? <CommunitiesPanel /> : null}
         {section === 'stories' ? <StoriesMediaPanel /> : null}

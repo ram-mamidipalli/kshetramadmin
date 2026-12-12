@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type {
+  AdminLanguage,
   LocalEvent,
   SellerApplication,
   StoreOrder,
@@ -8,10 +9,17 @@ import type {
   TourPackage,
   WallpaperItem,
 } from '../types';
+import {
+  getLangField,
+  LanguageTabs,
+  resolveBaseField,
+  setLangField,
+} from './LanguageTabs';
 import { R2MediaUploader } from './R2MediaUploader';
 
 export function ExploreStorePanel() {
   const [tab, setTab] = useState<'products' | 'orders' | 'events' | 'tours' | 'wallpapers' | 'sellers'>('products');
+  const [editLang, setEditLang] = useState<AdminLanguage>('en');
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [orders, setOrders] = useState<StoreOrder[]>([]);
   const [events, setEvents] = useState<LocalEvent[]>([]);
@@ -81,16 +89,19 @@ export function ExploreStorePanel() {
 
   const saveProduct = async (ev: React.FormEvent) => {
     ev.preventDefault();
-    if (!prodForm.title?.trim() || !prodForm.subtitle?.trim()) return;
+    const resolvedTitle = resolveBaseField(prodForm.translations, 'title', prodForm.title ?? '');
+    const resolvedSubtitle = resolveBaseField(prodForm.translations, 'subtitle', prodForm.subtitle ?? '');
+    if (!resolvedTitle || !resolvedSubtitle) return;
     const payload = {
-      title: prodForm.title.trim(),
-      subtitle: prodForm.subtitle.trim(),
+      title: resolvedTitle,
+      subtitle: resolvedSubtitle,
       category: prodForm.category || 'Samagri Kits',
-      badge_label: prodForm.badge_label || 'Pure',
+      badge_label: resolveBaseField(prodForm.translations, 'badge_label', prodForm.badge_label ?? '') || 'Pure',
       price_inr: Number(prodForm.price_inr ?? 499),
       image_url: prodForm.image_url?.trim() || null,
       in_stock: prodForm.in_stock !== false,
       is_active: prodForm.is_active !== false,
+      translations: prodForm.translations ?? {},
     };
     const { error } = prodForm.id
       ? await supabase.from('store_products').update(payload).eq('id', prodForm.id)
@@ -98,24 +109,27 @@ export function ExploreStorePanel() {
     if (error) setNotice({ type: 'error', text: error.message });
     else {
       setNotice({ type: 'ok', text: 'Product saved!' });
-      setProdForm({ title: '', subtitle: '', category: 'Samagri Kits', badge_label: 'Temple Grade', price_inr: 499, image_url: '', in_stock: true, is_active: true });
+      setProdForm({ title: '', subtitle: '', category: 'Samagri Kits', badge_label: 'Temple Grade', price_inr: 499, image_url: '', in_stock: true, is_active: true, translations: {} });
       await loadAll();
     }
   };
 
   const saveEvent = async (ev: React.FormEvent) => {
     ev.preventDefault();
-    if (!eventForm.title?.trim() || !eventForm.venue?.trim()) return;
+    const resolvedTitle = resolveBaseField(eventForm.translations, 'title', eventForm.title ?? '');
+    const resolvedVenue = resolveBaseField(eventForm.translations, 'venue', eventForm.venue ?? '');
+    if (!resolvedTitle || !resolvedVenue) return;
     const payload = {
-      title: eventForm.title.trim(),
+      title: resolvedTitle,
       city: eventForm.city?.trim() || 'Tirupati',
-      venue: eventForm.venue.trim(),
+      venue: resolvedVenue,
       category: eventForm.category || 'Homams',
-      event_date_label: eventForm.event_date_label?.trim() || 'Upcoming',
+      event_date_label: resolveBaseField(eventForm.translations, 'event_date_label', eventForm.event_date_label ?? '') || 'Upcoming',
       price_inr: Number(eventForm.price_inr ?? 0),
       passes_remaining: Number(eventForm.passes_remaining ?? 50),
       is_featured: Boolean(eventForm.is_featured),
       is_active: eventForm.is_active !== false,
+      translations: eventForm.translations ?? {},
     };
     const { error } = eventForm.id
       ? await supabase.from('local_events').update(payload).eq('id', eventForm.id)
@@ -123,7 +137,7 @@ export function ExploreStorePanel() {
     if (error) setNotice({ type: 'error', text: error.message });
     else {
       setNotice({ type: 'ok', text: 'Event saved!' });
-      setEventForm({ title: '', city: 'Tirupati', venue: '', category: 'Homams', event_date_label: 'Sun · 6:00 AM', price_inr: 0, passes_remaining: 50, is_featured: true, is_active: true });
+      setEventForm({ title: '', city: 'Tirupati', venue: '', category: 'Homams', event_date_label: 'Sun · 6:00 AM', price_inr: 0, passes_remaining: 50, is_featured: true, is_active: true, translations: {} });
       await loadAll();
     }
   };
@@ -149,14 +163,17 @@ export function ExploreStorePanel() {
 
   const saveTour = async (ev: React.FormEvent) => {
     ev.preventDefault();
-    if (!tourForm.title?.trim() || !tourForm.subtitle?.trim()) return;
+    const resolvedTitle = resolveBaseField(tourForm.translations, 'title', tourForm.title ?? '');
+    const resolvedSubtitle = resolveBaseField(tourForm.translations, 'subtitle', tourForm.subtitle ?? '');
+    if (!resolvedTitle || !resolvedSubtitle) return;
     const payload = {
-      title: tourForm.title.trim(),
-      subtitle: tourForm.subtitle.trim(),
-      duration_label: tourForm.duration_label?.trim() || '3 Days',
+      title: resolvedTitle,
+      subtitle: resolvedSubtitle,
+      duration_label: resolveBaseField(tourForm.translations, 'duration_label', tourForm.duration_label ?? '') || '3 Days',
       price_inr: Number(tourForm.price_inr ?? 4999),
       city: tourForm.city?.trim() || 'Tirupati',
       image_url: tourForm.image_url?.trim() || null,
+      translations: tourForm.translations ?? {},
     };
     const { error } = tourForm.id
       ? await supabase.from('tour_packages').update(payload).eq('id', tourForm.id)
@@ -164,7 +181,7 @@ export function ExploreStorePanel() {
     if (error) setNotice({ type: 'error', text: error.message });
     else {
       setNotice({ type: 'ok', text: 'Tour package saved!' });
-      setTourForm({ title: '', subtitle: '', duration_label: '3 Days · 2 Nights', price_inr: 4999, city: 'Tirupati', image_url: '' });
+      setTourForm({ title: '', subtitle: '', duration_label: '3 Days · 2 Nights', price_inr: 4999, city: 'Tirupati', image_url: '', translations: {} });
       await loadAll();
     }
   };
@@ -202,10 +219,21 @@ export function ExploreStorePanel() {
         <>
           <form className="card" onSubmit={saveProduct}>
             <h3 style={{ marginTop: 0 }}>{prodForm.id ? 'Edit Product' : 'Add Store Product'}</h3>
+            <LanguageTabs activeLang={editLang} onChange={setEditLang} translations={prodForm.translations} primaryFields={['title', 'subtitle']} />
             <div className="grid-2">
               <div className="field">
-                <label>Title</label>
-                <input className="input" value={prodForm.title ?? ''} onChange={(e) => setProdForm({ ...prodForm, title: e.target.value })} />
+                <label>Title ({editLang.toUpperCase()})</label>
+                <input
+                  className="input"
+                  value={getLangField(prodForm.translations, editLang, 'title', prodForm.title ?? '')}
+                  onChange={(e) =>
+                    setProdForm({
+                      ...prodForm,
+                      title: editLang === 'en' ? e.target.value : prodForm.title,
+                      translations: setLangField(prodForm.translations, editLang, 'title', e.target.value),
+                    })
+                  }
+                />
               </div>
               <div className="field">
                 <label>Category</label>
@@ -217,16 +245,36 @@ export function ExploreStorePanel() {
                 </select>
               </div>
               <div className="field">
-                <label>Badge</label>
-                <input className="input" value={prodForm.badge_label ?? ''} onChange={(e) => setProdForm({ ...prodForm, badge_label: e.target.value })} />
+                <label>Badge ({editLang.toUpperCase()})</label>
+                <input
+                  className="input"
+                  value={getLangField(prodForm.translations, editLang, 'badge_label', prodForm.badge_label ?? '')}
+                  onChange={(e) =>
+                    setProdForm({
+                      ...prodForm,
+                      badge_label: editLang === 'en' ? e.target.value : prodForm.badge_label,
+                      translations: setLangField(prodForm.translations, editLang, 'badge_label', e.target.value),
+                    })
+                  }
+                />
               </div>
               <div className="field">
                 <label>Price (INR)</label>
                 <input className="input" type="number" value={prodForm.price_inr ?? 499} onChange={(e) => setProdForm({ ...prodForm, price_inr: Number(e.target.value) })} />
               </div>
               <div className="field" style={{ gridColumn: '1 / -1' }}>
-                <label>Subtitle</label>
-                <input className="input" value={prodForm.subtitle ?? ''} onChange={(e) => setProdForm({ ...prodForm, subtitle: e.target.value })} />
+                <label>Subtitle ({editLang.toUpperCase()})</label>
+                <input
+                  className="input"
+                  value={getLangField(prodForm.translations, editLang, 'subtitle', prodForm.subtitle ?? '')}
+                  onChange={(e) =>
+                    setProdForm({
+                      ...prodForm,
+                      subtitle: editLang === 'en' ? e.target.value : prodForm.subtitle,
+                      translations: setLangField(prodForm.translations, editLang, 'subtitle', e.target.value),
+                    })
+                  }
+                />
               </div>
               <div className="field" style={{ gridColumn: '1 / -1' }}>
                 <R2MediaUploader
@@ -295,11 +343,12 @@ export function ExploreStorePanel() {
         <>
           <form className="card" onSubmit={saveEvent}>
             <h3 style={{ marginTop: 0 }}>{eventForm.id ? 'Edit Event' : 'Add Local Event'}</h3>
+            <LanguageTabs activeLang={editLang} onChange={setEditLang} translations={eventForm.translations} primaryFields={['title', 'venue']} />
             <div className="grid-2">
-              <div className="field"><label>Title</label><input className="input" value={eventForm.title ?? ''} onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })} /></div>
+              <div className="field"><label>Title ({editLang.toUpperCase()})</label><input className="input" value={getLangField(eventForm.translations, editLang, 'title', eventForm.title ?? '')} onChange={(e) => setEventForm({ ...eventForm, title: editLang === 'en' ? e.target.value : eventForm.title, translations: setLangField(eventForm.translations, editLang, 'title', e.target.value) })} /></div>
               <div className="field"><label>City</label><input className="input" value={eventForm.city ?? ''} onChange={(e) => setEventForm({ ...eventForm, city: e.target.value })} /></div>
-              <div className="field"><label>Venue</label><input className="input" value={eventForm.venue ?? ''} onChange={(e) => setEventForm({ ...eventForm, venue: e.target.value })} /></div>
-              <div className="field"><label>Date Label</label><input className="input" value={eventForm.event_date_label ?? ''} onChange={(e) => setEventForm({ ...eventForm, event_date_label: e.target.value })} /></div>
+              <div className="field"><label>Venue ({editLang.toUpperCase()})</label><input className="input" value={getLangField(eventForm.translations, editLang, 'venue', eventForm.venue ?? '')} onChange={(e) => setEventForm({ ...eventForm, venue: editLang === 'en' ? e.target.value : eventForm.venue, translations: setLangField(eventForm.translations, editLang, 'venue', e.target.value) })} /></div>
+              <div className="field"><label>Date Label ({editLang.toUpperCase()})</label><input className="input" value={getLangField(eventForm.translations, editLang, 'event_date_label', eventForm.event_date_label ?? '')} onChange={(e) => setEventForm({ ...eventForm, event_date_label: editLang === 'en' ? e.target.value : eventForm.event_date_label, translations: setLangField(eventForm.translations, editLang, 'event_date_label', e.target.value) })} /></div>
               <div className="field"><label>Price (INR)</label><input className="input" type="number" value={eventForm.price_inr ?? 0} onChange={(e) => setEventForm({ ...eventForm, price_inr: Number(e.target.value) })} /></div>
               <div className="field"><label>Passes Left</label><input className="input" type="number" value={eventForm.passes_remaining ?? 50} onChange={(e) => setEventForm({ ...eventForm, passes_remaining: Number(e.target.value) })} /></div>
             </div>
@@ -332,12 +381,13 @@ export function ExploreStorePanel() {
         <>
           <form className="card" onSubmit={saveTour}>
             <h3 style={{ marginTop: 0 }}>{tourForm.id ? 'Edit Tour Package' : 'Add Tour Package'}</h3>
+            <LanguageTabs activeLang={editLang} onChange={setEditLang} translations={tourForm.translations} primaryFields={['title', 'subtitle']} />
             <div className="grid-2">
-              <div className="field"><label>Title</label><input className="input" value={tourForm.title ?? ''} onChange={(e) => setTourForm({ ...tourForm, title: e.target.value })} /></div>
+              <div className="field"><label>Title ({editLang.toUpperCase()})</label><input className="input" value={getLangField(tourForm.translations, editLang, 'title', tourForm.title ?? '')} onChange={(e) => setTourForm({ ...tourForm, title: editLang === 'en' ? e.target.value : tourForm.title, translations: setLangField(tourForm.translations, editLang, 'title', e.target.value) })} /></div>
               <div className="field"><label>City</label><input className="input" value={tourForm.city ?? ''} onChange={(e) => setTourForm({ ...tourForm, city: e.target.value })} /></div>
-              <div className="field"><label>Duration</label><input className="input" value={tourForm.duration_label ?? ''} onChange={(e) => setTourForm({ ...tourForm, duration_label: e.target.value })} /></div>
+              <div className="field"><label>Duration ({editLang.toUpperCase()})</label><input className="input" value={getLangField(tourForm.translations, editLang, 'duration_label', tourForm.duration_label ?? '')} onChange={(e) => setTourForm({ ...tourForm, duration_label: editLang === 'en' ? e.target.value : tourForm.duration_label, translations: setLangField(tourForm.translations, editLang, 'duration_label', e.target.value) })} /></div>
               <div className="field"><label>Price (INR)</label><input className="input" type="number" value={tourForm.price_inr ?? 4999} onChange={(e) => setTourForm({ ...tourForm, price_inr: Number(e.target.value) })} /></div>
-              <div className="field" style={{ gridColumn: '1 / -1' }}><label>Subtitle</label><input className="input" value={tourForm.subtitle ?? ''} onChange={(e) => setTourForm({ ...tourForm, subtitle: e.target.value })} /></div>
+              <div className="field" style={{ gridColumn: '1 / -1' }}><label>Subtitle ({editLang.toUpperCase()})</label><input className="input" value={getLangField(tourForm.translations, editLang, 'subtitle', tourForm.subtitle ?? '')} onChange={(e) => setTourForm({ ...tourForm, subtitle: editLang === 'en' ? e.target.value : tourForm.subtitle, translations: setLangField(tourForm.translations, editLang, 'subtitle', e.target.value) })} /></div>
             </div>
             <button className="btn btn-primary" style={{ marginTop: 12 }} type="submit">Save Tour</button>
           </form>

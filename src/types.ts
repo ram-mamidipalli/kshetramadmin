@@ -1,3 +1,6 @@
+export type AdminLanguage = 'en' | 'te' | 'hi';
+export type TranslationsMap = Partial<Record<AdminLanguage, Record<string, string>>>;
+
 export type PanchangamDay = {
   id?: number;
   panchang_date: string;
@@ -20,6 +23,7 @@ export type PanchangamDay = {
   source?: string;
   latitude?: number | null;
   longitude?: number | null;
+  translations?: TranslationsMap;
 };
 
 export type DailyBanner = {
@@ -34,6 +38,22 @@ export type DailyBanner = {
   published_at: string;
   expires_at: string;
   created_at?: string;
+  translations?: TranslationsMap;
+};
+
+export type ExclusiveItem = {
+  id?: number;
+  tag: string;
+  title: string;
+  subtitle: string;
+  bg_color: string;
+  image_url: string | null;
+  target_route: string;
+  show_on_home: boolean;
+  is_active: boolean;
+  display_order: number;
+  translations?: TranslationsMap;
+  created_at?: string;
 };
 
 export type Community = {
@@ -41,6 +61,7 @@ export type Community = {
   name: string;
   city: string;
   description: string;
+  bio?: string;
   member_count: number;
   pinned_announcement: string;
   is_verified: boolean;
@@ -51,6 +72,7 @@ export type Community = {
   avatar_url: string | null;
   latitude: number | null;
   longitude: number | null;
+  translations?: TranslationsMap;
 };
 
 export type StoryItem = {
@@ -68,19 +90,65 @@ export type StoryItem = {
   media_url: string | null;
   artist_or_author: string;
   is_featured: boolean;
+  show_on_home?: boolean;
   is_published: boolean;
+  translations?: TranslationsMap;
 };
 
 export type Priest = {
   id: number;
+  user_id?: string | null;
   name: string;
   specialties: string;
   languages: string;
   experience_years: number;
   base_fee_inr: number;
   city: string;
+  bio?: string;
+  phone?: string;
+  avatar_url?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   is_verified: boolean;
+  has_gold_badge?: boolean;
+  follower_count?: number;
+  referred_community_id?: number | null;
   is_active: boolean;
+  translations?: TranslationsMap;
+};
+
+export type PanditVerification = {
+  id: number;
+  user_id: string;
+  full_name: string;
+  phone: string;
+  city: string;
+  latitude: number | null;
+  longitude: number | null;
+  specialties: string;
+  languages: string;
+  experience_years: number;
+  bio: string;
+  referred_community_id: number;
+  referrer_note: string;
+  status: 'pending' | 'approved' | 'rejected';
+  admin_notes: string;
+  reviewed_at: string | null;
+  created_at: string;
+  community_name?: string;
+};
+
+export type PoojaSamagriList = {
+  id: number;
+  slug: string;
+  priest_id: number;
+  created_by: string;
+  title: string;
+  puja_name: string;
+  notes: string;
+  items: { name: string; quantity: string; note?: string }[];
+  is_public: boolean;
+  created_at: string;
 };
 
 export type PujaService = {
@@ -92,6 +160,7 @@ export type PujaService = {
   price_inr: number;
   image_url: string | null;
   is_active: boolean;
+  translations?: TranslationsMap;
 };
 
 export type PujaBooking = {
@@ -122,6 +191,7 @@ export type LocalEvent = {
   is_featured: boolean;
   is_active: boolean;
   image_url: string | null;
+  translations?: TranslationsMap;
 };
 
 export type TourPackage = {
@@ -132,6 +202,7 @@ export type TourPackage = {
   price_inr: number;
   city: string;
   image_url: string | null;
+  translations?: TranslationsMap;
 };
 
 export type WallpaperItem = {
@@ -151,6 +222,7 @@ export type StoreProduct = {
   image_url: string | null;
   in_stock: boolean;
   is_active: boolean;
+  translations?: TranslationsMap;
 };
 
 export type StoreOrder = {
@@ -173,4 +245,3 @@ export type SellerApplication = {
   status: string;
   created_at: string;
 };
-

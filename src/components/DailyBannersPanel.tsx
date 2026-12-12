@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import type { DailyBanner } from '../types';
+import type { AdminLanguage, DailyBanner, TranslationsMap } from '../types';
+import {
+  getLangField,
+  LanguageTabs,
+  listFilledLanguages,
+  resolveBaseField,
+  setLangField,
+} from './LanguageTabs';
 import { R2MediaUploader } from './R2MediaUploader';
 
 const ROUTE_OPTIONS = [
@@ -21,6 +28,7 @@ type BannerForm = {
   action_route: string;
   display_order: number;
   is_active: boolean;
+  translations?: TranslationsMap;
 };
 
 const EMPTY_FORM: BannerForm = {
@@ -31,6 +39,7 @@ const EMPTY_FORM: BannerForm = {
   action_route: '',
   display_order: 1,
   is_active: true,
+  translations: {},
 };
 
 function formatRemaining(expiresAt: string, isActive: boolean): { live: boolean; label: string } {
@@ -47,6 +56,7 @@ export function DailyBannersPanel() {
   const [rows, setRows] = useState<DailyBanner[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [editLang, setEditLang] = useState<AdminLanguage>('en');
   const [form, setForm] = useState<BannerForm>(EMPTY_FORM);
   const [notice, setNotice] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
 
@@ -70,8 +80,9 @@ export function DailyBannersPanel() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim()) {
-      setNotice({ type: 'error', text: 'Banner headline/title is required.' });
+    const resolvedTitle = resolveBaseField(form.translations, 'title', form.title);
+    if (!resolvedTitle) {
+      setNotice({ type: 'error', text: 'Banner headline/title is required (in at least one language).' });
       return;
     }
     setSaving(true);
@@ -80,13 +91,14 @@ export function DailyBannersPanel() {
       const now = new Date();
       const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
       const payload: Record<string, unknown> = {
-        title: form.title.trim(),
-        subtitle: form.subtitle.trim(),
-        badge_label: form.badge_label.trim() || '24H UPDATE',
+        title: resolvedTitle,
+        subtitle: resolveBaseField(form.translations, 'subtitle', form.subtitle),
+        badge_label: resolveBaseField(form.translations, 'badge_label', form.badge_label) || '24H UPDATE',
         image_url: form.image_url.trim() || null,
         action_route: form.action_route.trim(),
         display_order: Number(form.display_order) || 0,
         is_active: form.is_active,
+        translations: form.translations ?? {},
       };
       if (!form.id) {
         payload.published_at = now.toISOString();
@@ -167,33 +179,56 @@ export function DailyBannersPanel() {
         <h3 style={{ marginTop: 0, marginBottom: 12 }}>
           {form.id ? `Edit Banner #${form.id}` : 'Publish New 24-Hour Daily Banner'}
         </h3>
+        <LanguageTabs
+          activeLang={editLang}
+          onChange={setEditLang}
+          translations={form.translations}
+          primaryFields={['title', 'subtitle']}
+        />
         <div className="grid-2">
           <div className="field">
-            <label>Headline / Title</label>
+            <label>Headline / Title ({editLang.toUpperCase()})</label>
             <input
               className="input"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              value={getLangField(form.translations, editLang, 'title', form.title)}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  title: editLang === 'en' ? e.target.value : form.title,
+                  translations: setLangField(form.translations, editLang, 'title', e.target.value),
+                })
+              }
               placeholder="e.g. Vaikunta Ekadashi Special Darshan Opens"
-              required
             />
           </div>
           <div className="field">
-            <label>Badge Tag</label>
+            <label>Badge Tag ({editLang.toUpperCase()})</label>
             <input
               className="input"
-              value={form.badge_label}
-              onChange={(e) => setForm({ ...form, badge_label: e.target.value })}
+              value={getLangField(form.translations, editLang, 'badge_label', form.badge_label)}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  badge_label: editLang === 'en' ? e.target.value : form.badge_label,
+                  translations: setLangField(form.translations, editLang, 'badge_label', e.target.value),
+                })
+              }
               placeholder="24H UPDATE / TEMPLE NEWS / FESTIVAL"
             />
           </div>
           <div className="field" style={{ gridColumn: '1 / -1' }}>
-            <label>Short Update Details (Subtitle)</label>
+            <label>Short Update Details ({editLang.toUpperCase()})</label>
             <textarea
               className="textarea"
               rows={2}
-              value={form.subtitle}
-              onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
+              value={getLangField(form.translations, editLang, 'subtitle', form.subtitle)}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  subtitle: editLang === 'en' ? e.target.value : form.subtitle,
+                  translations: setLangField(form.translations, editLang, 'subtitle', e.target.value),
+                })
+              }
               placeholder="Keep it concise (1-2 lines) so it looks crisp inside the Home banner card."
             />
           </div>
@@ -302,7 +337,8 @@ export function DailyBannersPanel() {
                       </td>
                       <td>
                         <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--maroon)' }}>
-                          {r.badge_label} · Order #{r.display_order}
+                          {r.badge_label} · Order #{r.display_order} ·{' '}
+                          {listFilledLanguages(r.translations).map((l) => l.toUpperCase()).join(', ') || 'EN'}
                         </div>
                         <div style={{ fontWeight: 700 }}>{r.title}</div>
                         <div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.subtitle}</div>
@@ -331,6 +367,7 @@ export function DailyBannersPanel() {
                                 action_route: r.action_route ?? '',
                                 display_order: r.display_order,
                                 is_active: r.is_active,
+                                translations: r.translations ?? {},
                               })
                             }>
                             Edit

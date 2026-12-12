@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import type { PanchangamDay } from '../types';
+import type { AdminLanguage, PanchangamDay } from '../types';
+import {
+  getLangField,
+  LanguageTabs,
+  listFilledLanguages,
+  resolveBaseField,
+  setLangField,
+} from './LanguageTabs';
 
 const CITY_PRESETS = ['Tirupati', 'Hyderabad', 'Varanasi', 'Srisailam', 'Vijayawada', 'Visakhapatnam', 'Kakinada'];
 
@@ -23,6 +30,7 @@ const EMPTY_FORM: PanchangamDay = {
   festival_note: '',
   telugu_summary: '',
   source: 'manual',
+  translations: {},
 };
 
 function addDaysIso(baseIso: string, offset: number): string {
@@ -50,6 +58,7 @@ export function PanchangamPanel() {
   const [savingBatch, setSavingBatch] = useState(false);
 
   // Single-Day Manual Editor
+  const [editLang, setEditLang] = useState<AdminLanguage>('en');
   const [form, setForm] = useState<PanchangamDay>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
@@ -203,13 +212,15 @@ export function PanchangamPanel() {
   };
 
   const handleStartEdit = (row: PanchangamDay) => {
-    setForm({ ...EMPTY_FORM, ...row });
+    setForm({ ...EMPTY_FORM, ...row, translations: row.translations ?? {} });
     editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleSaveManual = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.panchang_date || !form.city.trim() || !form.tithi.trim() || !form.nakshatra.trim()) {
+    const resolvedTithi = resolveBaseField(form.translations, 'tithi', form.tithi);
+    const resolvedNakshatra = resolveBaseField(form.translations, 'nakshatra', form.nakshatra);
+    if (!form.panchang_date || !form.city.trim() || !resolvedTithi || !resolvedNakshatra) {
       setNotice({ type: 'error', text: 'Date, City, Tithi, and Nakshatra are required.' });
       return;
     }
@@ -219,11 +230,11 @@ export function PanchangamPanel() {
       const payload = {
         panchang_date: form.panchang_date,
         city: form.city.trim(),
-        tithi: form.tithi.trim(),
-        nakshatra: form.nakshatra.trim(),
-        vara: form.vara?.trim() ?? '',
-        yoga: form.yoga?.trim() ?? '',
-        karana: form.karana?.trim() ?? '',
+        tithi: resolvedTithi,
+        nakshatra: resolvedNakshatra,
+        vara: resolveBaseField(form.translations, 'vara', form.vara ?? ''),
+        yoga: resolveBaseField(form.translations, 'yoga', form.yoga ?? ''),
+        karana: resolveBaseField(form.translations, 'karana', form.karana ?? ''),
         sunrise: form.sunrise.trim(),
         sunset: form.sunset.trim(),
         abhijit_muhurtam: form.abhijit_muhurtam.trim(),
@@ -232,9 +243,10 @@ export function PanchangamPanel() {
         gulika_kalam: form.gulika_kalam?.trim() ?? '',
         yamaganda: form.yamaganda?.trim() ?? '',
         durmuhurtam: form.durmuhurtam?.trim() ?? '',
-        festival_note: form.festival_note?.trim() ?? '',
-        telugu_summary: form.telugu_summary.trim(),
+        festival_note: resolveBaseField(form.translations, 'festival_note', form.festival_note ?? ''),
+        telugu_summary: resolveBaseField(form.translations, 'telugu_summary', form.telugu_summary),
         source: 'manual',
+        translations: form.translations ?? {},
       };
       const { error } = await supabase
         .from('panchangam_days')
@@ -462,8 +474,14 @@ export function PanchangamPanel() {
         <h3 style={{ marginTop: 0, marginBottom: 12 }}>
           {form.id
             ? `Detailed Single-Day Editor — ${form.city} (${form.panchang_date})`
-            : 'Detailed Single-Day Editor (All View More Fields)'}
+            : 'Detailed Single-Day Editor (All View More Fields & Languages)'}
         </h3>
+        <LanguageTabs
+          activeLang={editLang}
+          onChange={setEditLang}
+          translations={form.translations}
+          primaryFields={['tithi', 'nakshatra']}
+        />
         <div className="grid-2">
           <div className="field">
             <label>Date</label>
@@ -483,45 +501,75 @@ export function PanchangamPanel() {
             />
           </div>
           <div className="field">
-            <label>Tithi</label>
+            <label>Tithi ({editLang.toUpperCase()})</label>
             <input
               className="input"
-              value={form.tithi}
-              onChange={(e) => setForm({ ...form, tithi: e.target.value })}
+              value={getLangField(form.translations, editLang, 'tithi', form.tithi)}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  tithi: editLang === 'en' ? e.target.value : form.tithi,
+                  translations: setLangField(form.translations, editLang, 'tithi', e.target.value),
+                })
+              }
               placeholder="Shukla Ekadashi"
             />
           </div>
           <div className="field">
-            <label>Nakshatra</label>
+            <label>Nakshatra ({editLang.toUpperCase()})</label>
             <input
               className="input"
-              value={form.nakshatra}
-              onChange={(e) => setForm({ ...form, nakshatra: e.target.value })}
+              value={getLangField(form.translations, editLang, 'nakshatra', form.nakshatra)}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  nakshatra: editLang === 'en' ? e.target.value : form.nakshatra,
+                  translations: setLangField(form.translations, editLang, 'nakshatra', e.target.value),
+                })
+              }
               placeholder="Ashwini"
             />
           </div>
           <div className="field">
-            <label>Vara (Weekday)</label>
+            <label>Vara ({editLang.toUpperCase()})</label>
             <input
               className="input"
-              value={form.vara ?? ''}
-              onChange={(e) => setForm({ ...form, vara: e.target.value })}
+              value={getLangField(form.translations, editLang, 'vara', form.vara ?? '')}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  vara: editLang === 'en' ? e.target.value : form.vara,
+                  translations: setLangField(form.translations, editLang, 'vara', e.target.value),
+                })
+              }
               placeholder="Guruvara"
             />
           </div>
           <div className="field">
-            <label>Yoga / Karana</label>
+            <label>Yoga / Karana ({editLang.toUpperCase()})</label>
             <div style={{ display: 'flex', gap: 8 }}>
               <input
                 className="input"
-                value={form.yoga ?? ''}
-                onChange={(e) => setForm({ ...form, yoga: e.target.value })}
+                value={getLangField(form.translations, editLang, 'yoga', form.yoga ?? '')}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    yoga: editLang === 'en' ? e.target.value : form.yoga,
+                    translations: setLangField(form.translations, editLang, 'yoga', e.target.value),
+                  })
+                }
                 placeholder="Yoga"
               />
               <input
                 className="input"
-                value={form.karana ?? ''}
-                onChange={(e) => setForm({ ...form, karana: e.target.value })}
+                value={getLangField(form.translations, editLang, 'karana', form.karana ?? '')}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    karana: editLang === 'en' ? e.target.value : form.karana,
+                    translations: setLangField(form.translations, editLang, 'karana', e.target.value),
+                  })
+                }
                 placeholder="Karana"
               />
             </div>
@@ -595,20 +643,47 @@ export function PanchangamPanel() {
             />
           </div>
           <div className="field">
-            <label>Festival / Ekadashi Tag (Optional)</label>
+            <label>Festival / Ekadashi Tag ({editLang.toUpperCase()})</label>
             <input
               className="input"
-              value={form.festival_note ?? ''}
-              onChange={(e) => setForm({ ...form, festival_note: e.target.value })}
+              value={getLangField(form.translations, editLang, 'festival_note', form.festival_note ?? '')}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  festival_note: editLang === 'en' ? e.target.value : form.festival_note,
+                  translations: setLangField(
+                    form.translations,
+                    editLang,
+                    'festival_note',
+                    e.target.value
+                  ),
+                })
+              }
               placeholder="e.g. Mokshada Ekadashi · Gita Jayanti"
             />
           </div>
           <div className="field">
-            <label>Summary / Special Note</label>
+            <label>Summary / Special Note ({editLang.toUpperCase()})</label>
             <input
               className="input"
-              value={form.telugu_summary}
-              onChange={(e) => setForm({ ...form, telugu_summary: e.target.value })}
+              value={getLangField(
+                form.translations,
+                editLang,
+                'telugu_summary',
+                form.telugu_summary
+              )}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  telugu_summary: editLang === 'en' ? e.target.value : form.telugu_summary,
+                  translations: setLangField(
+                    form.translations,
+                    editLang,
+                    'telugu_summary',
+                    e.target.value
+                  ),
+                })
+              }
               placeholder="శుక్ల ఏకాదశి · విష్ణు సహస్రనామ పారాయణం శుభప్రదం"
             />
           </div>
@@ -695,6 +770,9 @@ export function PanchangamPanel() {
                       <span className={`badge ${r.source === 'manual' ? 'ok' : ''}`}>
                         {r.source || 'manual'}
                       </span>
+                      <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>
+                        {listFilledLanguages(r.translations).map((l) => l.toUpperCase()).join(', ') || 'EN'}
+                      </div>
                     </td>
                     <td>
                       <div className="row-actions">
