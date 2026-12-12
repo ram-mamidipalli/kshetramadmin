@@ -6,7 +6,7 @@ type Props = {
   value: string;
   onChange: (url: string) => void;
   accept: string;
-  folder: 'images' | 'audio' | 'music' | 'videos' | 'wallpapers' | 'store';
+  folder: 'images' | 'audio' | 'music' | 'videos' | 'wallpapers' | 'store' | 'banners';
   previewKind?: 'image' | 'audio' | 'video';
 };
 

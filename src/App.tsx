@@ -3,6 +3,7 @@ import {
   BookOpen,
   Calendar,
   Flame,
+  Image as ImageIcon,
   LayoutDashboard,
   LogOut,
   Settings,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { CommunitiesPanel } from './components/CommunitiesPanel';
+import { DailyBannersPanel } from './components/DailyBannersPanel';
 import { ExploreStorePanel } from './components/ExploreStorePanel';
 import { IntegrationsPanel } from './components/IntegrationsPanel';
 import { LotusRewardsPanel } from './components/LotusRewardsPanel';
@@ -22,6 +24,7 @@ import { supabase } from './lib/supabase';
 
 type NavSection =
   | 'overview'
+  | 'banners'
   | 'panchangam'
   | 'communities'
   | 'stories'
@@ -213,7 +216,8 @@ export function App() {
 
   const navItems: { id: NavSection; label: string; icon: React.ReactNode }[] = [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard size={17} /> },
-    { id: 'panchangam', label: 'Panchangam (Month)', icon: <Calendar size={17} /> },
+    { id: 'banners', label: 'Daily Banners (24h)', icon: <ImageIcon size={17} /> },
+    { id: 'panchangam', label: 'Panchangam (15-Day)', icon: <Calendar size={17} /> },
     { id: 'communities', label: 'Communities & Access', icon: <Users size={17} /> },
     { id: 'stories', label: 'Stories & Music', icon: <BookOpen size={17} /> },
     { id: 'puja', label: 'Puja & Priests', icon: <Flame size={17} /> },
@@ -300,8 +304,11 @@ export function App() {
             <div className="card">
               <h3 style={{ marginTop: 0 }}>Quick Actions</h3>
               <div className="row-actions">
+                <button className="btn btn-primary" onClick={() => setSection('banners')}>
+                  Publish 24h Daily Banner
+                </button>
                 <button className="btn btn-primary" onClick={() => setSection('panchangam')}>
-                  Generate Full Month Panchangam
+                  Edit 15-Day Panchangam Sheet
                 </button>
                 <button className="btn btn-gold" onClick={() => setSection('lotus')}>
                   Manage Lotus Rewards (108 / 1000)
@@ -320,6 +327,7 @@ export function App() {
           </div>
         ) : null}
 
+        {section === 'banners' ? <DailyBannersPanel /> : null}
         {section === 'panchangam' ? <PanchangamPanel /> : null}
         {section === 'communities' ? <CommunitiesPanel /> : null}
         {section === 'stories' ? <StoriesMediaPanel /> : null}

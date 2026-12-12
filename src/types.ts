@@ -11,10 +11,29 @@ export type PanchangamDay = {
   sunset: string;
   abhijit_muhurtam: string;
   rahukalam: string;
+  brahma_muhurtam?: string;
+  gulika_kalam?: string;
+  yamaganda?: string;
+  durmuhurtam?: string;
+  festival_note?: string;
   telugu_summary: string;
   source?: string;
   latitude?: number | null;
   longitude?: number | null;
+};
+
+export type DailyBanner = {
+  id?: number;
+  title: string;
+  subtitle: string;
+  badge_label: string;
+  image_url: string | null;
+  action_route: string;
+  is_active: boolean;
+  display_order: number;
+  published_at: string;
+  expires_at: string;
+  created_at?: string;
 };
 
 export type Community = {
