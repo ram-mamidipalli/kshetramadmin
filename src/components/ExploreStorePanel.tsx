@@ -6,6 +6,7 @@ import type {
   SellerApplication,
   StoreOrder,
   StoreProduct,
+  SupportTicket,
   TourPackage,
   TourRequest,
   WallpaperItem,
@@ -20,7 +21,7 @@ import { R2MediaUploader } from './R2MediaUploader';
 
 export function ExploreStorePanel() {
   const [tab, setTab] = useState<
-    'products' | 'orders' | 'events' | 'tours' | 'tour_requests' | 'wallpapers' | 'sellers'
+    'products' | 'orders' | 'events' | 'tours' | 'tour_requests' | 'wallpapers' | 'sellers' | 'support'
   >('products');
   const [editLang, setEditLang] = useState<AdminLanguage>('en');
   const [products, setProducts] = useState<StoreProduct[]>([]);
@@ -30,6 +31,7 @@ export function ExploreStorePanel() {
   const [tourRequests, setTourRequests] = useState<TourRequest[]>([]);
   const [wallpapers, setWallpapers] = useState<WallpaperItem[]>([]);
   const [sellers, setSellers] = useState<SellerApplication[]>([]);
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [notice, setNotice] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
 
   const [prodForm, setProdForm] = useState<Partial<StoreProduct>>({
@@ -71,7 +73,7 @@ export function ExploreStorePanel() {
   });
 
   const loadAll = async () => {
-    const [p, o, e, t, tr, w, s] = await Promise.all([
+    const [p, o, e, t, tr, w, s, st] = await Promise.all([
       supabase.from('store_products').select('*').order('id', { ascending: false }),
       supabase.from('store_orders').select('*').order('created_at', { ascending: false }).limit(60),
       supabase.from('local_events').select('*').order('id', { ascending: false }),
@@ -79,6 +81,7 @@ export function ExploreStorePanel() {
       supabase.from('tour_requests').select('*').order('created_at', { ascending: false }).limit(80),
       supabase.from('wallpapers').select('*').order('id', { ascending: false }),
       supabase.from('seller_applications').select('*').order('created_at', { ascending: false }),
+      supabase.from('support_tickets').select('*').order('created_at', { ascending: false }).limit(100),
     ]);
     if (p.data) setProducts(p.data as StoreProduct[]);
     if (o.data) setOrders(o.data as StoreOrder[]);
@@ -87,6 +90,7 @@ export function ExploreStorePanel() {
     if (tr.data) setTourRequests(tr.data as TourRequest[]);
     if (w.data) setWallpapers(w.data as WallpaperItem[]);
     if (s.data) setSellers(s.data as SellerApplication[]);
+    if (st.data) setSupportTickets(st.data as SupportTicket[]);
   };
 
   useEffect(() => {
@@ -212,6 +216,7 @@ export function ExploreStorePanel() {
           ['tour_requests', `Tour Requests (${tourRequests.length})`],
           ['wallpapers', `Wallpapers (${wallpapers.length})`],
           ['sellers', `Sellers (${sellers.length})`],
+          ['support', `Support & Contact (${supportTickets.length})`],
         ].map(([k, lbl]) => (
           <button
             key={k}
@@ -453,7 +458,9 @@ export function ExploreStorePanel() {
                     <td>
                       <div style={{ fontSize: 12 }}>
                         <strong>{req.travelers_count} Travelers</strong>{' '}
-                        {req.budget_label ? `· Budget: ${req.budget_label}` : ''}
+                        {req.budget_range || req.budget_label
+                          ? `· Budget: ${req.budget_range || req.budget_label}`
+                          : ''}
                       </div>
                       <div style={{ fontSize: 12, color: 'var(--muted)' }}>
                         {req.itinerary_notes || 'No extra itinerary notes'}
@@ -482,11 +489,11 @@ export function ExploreStorePanel() {
                         <input
                           className="input"
                           style={{ minWidth: 160 }}
-                          defaultValue={req.admin_note}
+                          defaultValue={req.admin_note ?? ''}
                           placeholder="Add price/schedule note..."
                           onBlur={async (e) => {
                             const val = e.target.value.trim();
-                            if (val !== req.admin_note) {
+                            if (val !== (req.admin_note ?? '')) {
                               await supabase
                                 .from('tour_requests')
                                 .update({ admin_note: val })
@@ -554,7 +561,7 @@ export function ExploreStorePanel() {
       {tab === 'sellers' ? (
         <div className="card table-wrap">
           <table>
-            <thead><tr><th>Shop Name</th><th>City & Phone</th><th>Categories</th><th>Status</th></tr></thead>
+            <thead><tr><th>Shop Name</th><th>City &amp; Phone</th><th>Categories</th><th>Status</th></tr></thead>
             <tbody>
               {sellers.map((s) => (
                 <tr key={s.id}>
@@ -572,6 +579,82 @@ export function ExploreStorePanel() {
               ))}
             </tbody>
           </table>
+        </div>
+      ) : null}
+
+      {tab === 'support' ? (
+        <div className="card table-wrap">
+          <h3 style={{ marginTop: 0 }}>Contact Us &amp; Grievance Tickets ({supportTickets.length})</h3>
+          {supportTickets.length === 0 ? (
+            <p style={{ color: 'var(--muted)' }}>
+              No support tickets submitted yet. Users can contact Kshetram from Profile → Contact Us / Grievance Officer.
+            </p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Sender &amp; Category</th>
+                  <th>Subject &amp; Message</th>
+                  <th>Status</th>
+                  <th>Admin Reply</th>
+                </tr>
+              </thead>
+              <tbody>
+                {supportTickets.map((tk) => (
+                  <tr key={tk.id}>
+                    <td>
+                      <strong>{tk.name || 'Devotee'}</strong>
+                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>{tk.email}</div>
+                      <span className="pill" style={{ marginTop: 4, display: 'inline-block' }}>
+                        {tk.category}
+                      </span>
+                    </td>
+                    <td>
+                      <strong>{tk.subject}</strong>
+                      <div style={{ fontSize: 12, color: 'var(--muted)', whiteSpace: 'pre-wrap' }}>
+                        {tk.message}
+                      </div>
+                    </td>
+                    <td>
+                      <select
+                        className="select"
+                        value={tk.status}
+                        onChange={async (e) => {
+                          await supabase
+                            .from('support_tickets')
+                            .update({ status: e.target.value })
+                            .eq('id', tk.id);
+                          await loadAll();
+                        }}>
+                        <option value="open">open</option>
+                        <option value="in_progress">in_progress</option>
+                        <option value="resolved">resolved</option>
+                        <option value="closed">closed</option>
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        className="input"
+                        style={{ minWidth: 160 }}
+                        defaultValue={tk.admin_reply ?? ''}
+                        placeholder="Type reply or resolution..."
+                        onBlur={async (e) => {
+                          const val = e.target.value.trim();
+                          if (val !== (tk.admin_reply ?? '')) {
+                            await supabase
+                              .from('support_tickets')
+                              .update({ admin_reply: val })
+                              .eq('id', tk.id);
+                            await loadAll();
+                          }
+                        }}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       ) : null}
     </div>

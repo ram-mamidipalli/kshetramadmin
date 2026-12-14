@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import {
   BookOpen,
   Calendar,
+  Compass,
   Flame,
   Image as ImageIcon,
   LayoutDashboard,
@@ -22,6 +23,7 @@ import { LotusRewardsPanel } from './components/LotusRewardsPanel';
 import { PanchangamPanel } from './components/PanchangamPanel';
 import { PujaPanel } from './components/PujaPanel';
 import { StoriesMediaPanel } from './components/StoriesMediaPanel';
+import { ToursPanel } from './components/ToursPanel';
 import { supabase } from './lib/supabase';
 
 type NavSection =
@@ -32,6 +34,7 @@ type NavSection =
   | 'communities'
   | 'stories'
   | 'puja'
+  | 'tours'
   | 'lotus'
   | 'explore_store'
   | 'integrations';
@@ -225,8 +228,9 @@ export function App() {
     { id: 'communities', label: 'Communities & Heads', icon: <Users size={17} /> },
     { id: 'stories', label: 'Stories & Music', icon: <BookOpen size={17} /> },
     { id: 'puja', label: 'Pandits & Puja', icon: <Flame size={17} /> },
+    { id: 'tours', label: 'Tours & Yatras', icon: <Compass size={17} /> },
     { id: 'lotus', label: 'Lotus Rewards', icon: <Sparkles size={17} /> },
-    { id: 'explore_store', label: 'Store & Events', icon: <ShoppingBag size={17} /> },
+    { id: 'explore_store', label: 'Store & Support', icon: <ShoppingBag size={17} /> },
     { id: 'integrations', label: 'Storage & Waitlist', icon: <Settings size={17} /> },
   ];
 
@@ -329,6 +333,9 @@ export function App() {
                 <button className="btn btn-secondary" onClick={() => setSection('puja')}>
                   Review Puja Bookings
                 </button>
+                <button className="btn btn-gold" onClick={() => setSection('tours')}>
+                  Manage Tours &amp; Requests
+                </button>
               </div>
             </div>
           </div>
@@ -340,6 +347,7 @@ export function App() {
         {section === 'communities' ? <CommunitiesPanel /> : null}
         {section === 'stories' ? <StoriesMediaPanel /> : null}
         {section === 'puja' ? <PujaPanel /> : null}
+        {section === 'tours' ? <ToursPanel /> : null}
         {section === 'lotus' ? <LotusRewardsPanel /> : null}
         {section === 'explore_store' ? <ExploreStorePanel /> : null}
         {section === 'integrations' ? <IntegrationsPanel /> : null}

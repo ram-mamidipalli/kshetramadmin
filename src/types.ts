@@ -264,16 +264,31 @@ export type CommunityVerification = {
 
 export type TourRequest = {
   id: number;
-  user_id: string;
+  user_id: string | null;
   destination: string;
   departure_city: string;
-  preferred_date: string;
+  preferred_date: string | null;
   duration_days: number;
   travelers_count: number;
-  budget_label: string;
-  itinerary_notes: string;
+  budget_label?: string | null;
+  budget_range?: string | null;
+  itinerary_notes: string | null;
   contact_phone: string;
   status: 'pending' | 'quoted' | 'confirmed' | 'completed' | 'cancelled';
-  admin_note: string;
+  admin_note: string | null;
+  created_at: string;
+  updated_at?: string;
+};
+
+export type SupportTicket = {
+  id: number;
+  user_id: string | null;
+  name: string;
+  email: string;
+  category: string;
+  subject: string;
+  message: string;
+  status: 'open' | 'in_progress' | 'resolved' | 'closed';
+  admin_reply: string | null;
   created_at: string;
 };
