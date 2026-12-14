@@ -619,7 +619,28 @@ export function PujaPanel() {
                 {priests.map((p) => (
                   <tr key={p.id}>
                     <td>
-                      <strong>{p.name}</strong> {p.has_gold_badge ? '🏅' : ''}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <strong>{p.name}</strong>
+                        {p.is_verified && p.has_gold_badge !== false ? (
+                          <span
+                            title="Verified Pandit Golden Tick"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              width: 18,
+                              height: 18,
+                              borderRadius: 99,
+                              background: '#D4A843',
+                              color: '#2A1800',
+                              fontSize: 11,
+                              fontWeight: 800,
+                              border: '1px solid #9C721A',
+                            }}>
+                            ✓
+                          </span>
+                        ) : null}
+                      </div>
                       <div style={{ fontSize: 12, color: 'var(--muted)' }}>
                         {p.city} · {p.languages}
                       </div>
@@ -638,6 +659,20 @@ export function PujaPanel() {
                     </td>
                     <td>
                       <div className="row-actions">
+                        <button
+                          className="btn btn-gold"
+                          onClick={async () => {
+                            await supabase
+                              .from('priests')
+                              .update({
+                                is_verified: !p.is_verified || !p.has_gold_badge,
+                                has_gold_badge: !(p.is_verified && p.has_gold_badge !== false),
+                              })
+                              .eq('id', p.id);
+                            await loadAll();
+                          }}>
+                          {p.is_verified && p.has_gold_badge !== false ? 'Remove Golden Tick' : 'Grant Golden Tick ✓'}
+                        </button>
                         <button
                           className="btn btn-secondary"
                           onClick={() =>

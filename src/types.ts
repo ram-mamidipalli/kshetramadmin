@@ -245,3 +245,35 @@ export type SellerApplication = {
   status: string;
   created_at: string;
 };
+
+export type CommunityVerification = {
+  id: number;
+  community_id: number;
+  submitted_by: string;
+  contact_name: string;
+  contact_phone: string;
+  temple_address: string;
+  registration_or_trust_info: string;
+  notes: string;
+  status: 'pending' | 'approved' | 'rejected';
+  admin_notes: string;
+  reviewed_at: string | null;
+  created_at: string;
+  community_name?: string;
+};
+
+export type TourRequest = {
+  id: number;
+  user_id: string;
+  destination: string;
+  departure_city: string;
+  preferred_date: string;
+  duration_days: number;
+  travelers_count: number;
+  budget_label: string;
+  itinerary_notes: string;
+  contact_phone: string;
+  status: 'pending' | 'quoted' | 'confirmed' | 'completed' | 'cancelled';
+  admin_note: string;
+  created_at: string;
+};

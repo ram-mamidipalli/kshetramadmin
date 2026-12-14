@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import type { AdminLanguage, Community, Priest } from '../types';
+import type { AdminLanguage, Community, CommunityVerification, Priest } from '../types';
 import {
   getLangField,
   LanguageTabs,
@@ -59,6 +59,7 @@ const EMPTY_FORM: Partial<Community> = {
 
 export function CommunitiesPanel() {
   const [communities, setCommunities] = useState<Community[]>([]);
+  const [commVerifications, setCommVerifications] = useState<CommunityVerification[]>([]);
   const [allPriests, setAllPriests] = useState<Priest[]>([]);
   const [editLang, setEditLang] = useState<AdminLanguage>('en');
   const [form, setForm] = useState<Partial<Community>>(EMPTY_FORM);
@@ -74,12 +75,52 @@ export function CommunitiesPanel() {
   const [adminMsg, setAdminMsg] = useState('');
 
   const loadCommunities = async () => {
-    const [cRes, pRes] = await Promise.all([
+    const [cRes, cvRes, pRes] = await Promise.all([
       supabase.from('communities').select('*').order('id', { ascending: false }),
+      supabase.from('community_verifications').select('*').order('created_at', { ascending: false }),
       supabase.from('priests').select('*').eq('is_verified', true).order('name', { ascending: true }),
     ]);
-    if (!cRes.error && cRes.data) setCommunities(cRes.data as Community[]);
+    const cList = (cRes.data ?? []) as Community[];
+    if (!cRes.error) setCommunities(cList);
+    if (cvRes.data) {
+      const cMap = new Map(cList.map((c) => [c.id, c.name]));
+      setCommVerifications(
+        (cvRes.data as CommunityVerification[]).map((v) => ({
+          ...v,
+          community_name: cMap.get(v.community_id) ?? `Community #${v.community_id}`,
+        }))
+      );
+    }
     if (!pRes.error && pRes.data) setAllPriests(pRes.data as Priest[]);
+  };
+
+  const approveCommunityVerification = async (req: CommunityVerification) => {
+    const nowIso = new Date().toISOString();
+    await Promise.all([
+      supabase.from('communities').update({ is_verified: true }).eq('id', req.community_id),
+      supabase
+        .from('community_verifications')
+        .update({ status: 'approved', reviewed_at: nowIso })
+        .eq('id', req.id),
+    ]);
+    setNotice({
+      type: 'ok',
+      text: `Approved & awarded Verified Golden Tick to ${req.community_name}!`,
+    });
+    await loadCommunities();
+  };
+
+  const rejectCommunityVerification = async (req: CommunityVerification) => {
+    const reason = prompt('Optional reason for rejecting community verification:') ?? '';
+    await supabase
+      .from('community_verifications')
+      .update({
+        status: 'rejected',
+        admin_notes: reason,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq('id', req.id);
+    await loadCommunities();
   };
 
   useEffect(() => {
@@ -281,6 +322,75 @@ export function CommunitiesPanel() {
       </div>
 
       {notice ? <div className={`notice ${notice.type}`}>{notice.text}</div> : null}
+
+      {/* Community Verification Applications Queue */}
+      <div className="card">
+        <h3 style={{ marginTop: 0, marginBottom: 10 }}>
+          Community Verification Applications ({commVerifications.filter((v) => v.status === 'pending').length} pending)
+        </h3>
+        {commVerifications.length === 0 ? (
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
+            No community verification requests yet. Users & community heads can apply from Community Bio inside the app.
+          </p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Community & Address</th>
+                  <th>Contact & Trust Info</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {commVerifications.map((v) => (
+                  <tr key={v.id}>
+                    <td>
+                      <strong>🛕 {v.community_name}</strong>
+                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>{v.temple_address}</div>
+                    </td>
+                    <td>
+                      <div style={{ fontSize: 12 }}>
+                        <strong>{v.contact_name}</strong> {v.contact_phone ? `· ${v.contact_phone}` : ''}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                        {v.registration_or_trust_info || v.notes || 'No trust info provided'}
+                      </div>
+                    </td>
+                    <td>
+                      <span
+                        className={`badge ${
+                          v.status === 'approved' ? 'ok' : v.status === 'rejected' ? 'danger' : ''
+                        }`}>
+                        {v.status}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="row-actions">
+                        <button
+                          type="button"
+                          className="btn btn-gold"
+                          onClick={() => approveCommunityVerification(v)}>
+                          ✓ Award Golden Tick
+                        </button>
+                        {v.status !== 'rejected' ? (
+                          <button
+                            type="button"
+                            className="btn btn-danger"
+                            onClick={() => rejectCommunityVerification(v)}>
+                            Reject
+                          </button>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       <form className="card" onSubmit={handleSave}>
         <h3 style={{ marginTop: 0, marginBottom: 12 }}>
@@ -686,9 +796,30 @@ export function CommunitiesPanel() {
                           />
                         ) : null}
                         <div>
-                          <strong>{c.name}</strong>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <strong>{c.name}</strong>
+                            {c.is_verified ? (
+                              <span
+                                title="Verified Community Golden Tick"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  width: 18,
+                                  height: 18,
+                                  borderRadius: 99,
+                                  background: '#D4A843',
+                                  color: '#2A1800',
+                                  fontSize: 11,
+                                  fontWeight: 800,
+                                  border: '1px solid #9C721A',
+                                }}>
+                                ✓
+                              </span>
+                            ) : null}
+                          </div>
                           <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                            {c.member_count.toLocaleString()} members {c.is_verified ? '· Verified' : ''}
+                            {c.member_count.toLocaleString()} members {c.is_verified ? '· Golden Verified' : '· Unverified'}
                           </div>
                         </div>
                       </div>
@@ -715,6 +846,11 @@ export function CommunitiesPanel() {
                     </td>
                     <td>
                       <div className="row-actions">
+                        <button
+                          className="btn btn-gold"
+                          onClick={() => updateAccess(c, { is_verified: !c.is_verified })}>
+                          {c.is_verified ? 'Remove Golden Tick' : 'Grant Golden Tick ✓'}
+                        </button>
                         <button className="btn btn-gold" onClick={() => openManageDrawer(c)}>
                           Moderate & Priests
                         </button>

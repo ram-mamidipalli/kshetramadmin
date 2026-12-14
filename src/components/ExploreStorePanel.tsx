@@ -7,6 +7,7 @@ import type {
   StoreOrder,
   StoreProduct,
   TourPackage,
+  TourRequest,
   WallpaperItem,
 } from '../types';
 import {
@@ -18,12 +19,15 @@ import {
 import { R2MediaUploader } from './R2MediaUploader';
 
 export function ExploreStorePanel() {
-  const [tab, setTab] = useState<'products' | 'orders' | 'events' | 'tours' | 'wallpapers' | 'sellers'>('products');
+  const [tab, setTab] = useState<
+    'products' | 'orders' | 'events' | 'tours' | 'tour_requests' | 'wallpapers' | 'sellers'
+  >('products');
   const [editLang, setEditLang] = useState<AdminLanguage>('en');
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [orders, setOrders] = useState<StoreOrder[]>([]);
   const [events, setEvents] = useState<LocalEvent[]>([]);
   const [tours, setTours] = useState<TourPackage[]>([]);
+  const [tourRequests, setTourRequests] = useState<TourRequest[]>([]);
   const [wallpapers, setWallpapers] = useState<WallpaperItem[]>([]);
   const [sellers, setSellers] = useState<SellerApplication[]>([]);
   const [notice, setNotice] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
@@ -67,11 +71,12 @@ export function ExploreStorePanel() {
   });
 
   const loadAll = async () => {
-    const [p, o, e, t, w, s] = await Promise.all([
+    const [p, o, e, t, tr, w, s] = await Promise.all([
       supabase.from('store_products').select('*').order('id', { ascending: false }),
       supabase.from('store_orders').select('*').order('created_at', { ascending: false }).limit(60),
       supabase.from('local_events').select('*').order('id', { ascending: false }),
       supabase.from('tour_packages').select('*').order('id', { ascending: false }),
+      supabase.from('tour_requests').select('*').order('created_at', { ascending: false }).limit(80),
       supabase.from('wallpapers').select('*').order('id', { ascending: false }),
       supabase.from('seller_applications').select('*').order('created_at', { ascending: false }),
     ]);
@@ -79,6 +84,7 @@ export function ExploreStorePanel() {
     if (o.data) setOrders(o.data as StoreOrder[]);
     if (e.data) setEvents(e.data as LocalEvent[]);
     if (t.data) setTours(t.data as TourPackage[]);
+    if (tr.data) setTourRequests(tr.data as TourRequest[]);
     if (w.data) setWallpapers(w.data as WallpaperItem[]);
     if (s.data) setSellers(s.data as SellerApplication[]);
   };
@@ -203,6 +209,7 @@ export function ExploreStorePanel() {
           ['orders', `Orders (${orders.length})`],
           ['events', `Events (${events.length})`],
           ['tours', `Tours (${tours.length})`],
+          ['tour_requests', `Tour Requests (${tourRequests.length})`],
           ['wallpapers', `Wallpapers (${wallpapers.length})`],
           ['sellers', `Sellers (${sellers.length})`],
         ].map(([k, lbl]) => (
@@ -412,6 +419,99 @@ export function ExploreStorePanel() {
             </table>
           </div>
         </>
+      ) : null}
+
+      {tab === 'tour_requests' ? (
+        <div className="card table-wrap">
+          <h3 style={{ marginTop: 0 }}>Custom Spiritual Tour Package Requests ({tourRequests.length})</h3>
+          {tourRequests.length === 0 ? (
+            <p style={{ color: 'var(--muted)' }}>
+              No custom tour package requests submitted yet. Users can submit requests from the Explore → Spiritual Tour section.
+            </p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Destination & Dates</th>
+                  <th>Travelers, Budget & Itinerary</th>
+                  <th>Status</th>
+                  <th>Admin Quote / Reply</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tourRequests.map((req) => (
+                  <tr key={req.id}>
+                    <td>
+                      <strong>{req.destination}</strong>
+                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                        From: {req.departure_city || '—'} · Date: {req.preferred_date} ({req.duration_days} days)
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                        Phone: {req.contact_phone || '—'}
+                      </div>
+                    </td>
+                    <td>
+                      <div style={{ fontSize: 12 }}>
+                        <strong>{req.travelers_count} Travelers</strong>{' '}
+                        {req.budget_label ? `· Budget: ${req.budget_label}` : ''}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                        {req.itinerary_notes || 'No extra itinerary notes'}
+                      </div>
+                    </td>
+                    <td>
+                      <select
+                        className="select"
+                        value={req.status}
+                        onChange={async (e) => {
+                          await supabase
+                            .from('tour_requests')
+                            .update({ status: e.target.value })
+                            .eq('id', req.id);
+                          await loadAll();
+                        }}>
+                        <option value="pending">pending</option>
+                        <option value="quoted">quoted</option>
+                        <option value="confirmed">confirmed</option>
+                        <option value="completed">completed</option>
+                        <option value="cancelled">cancelled</option>
+                      </select>
+                    </td>
+                    <td>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <input
+                          className="input"
+                          style={{ minWidth: 160 }}
+                          defaultValue={req.admin_note}
+                          placeholder="Add price/schedule note..."
+                          onBlur={async (e) => {
+                            const val = e.target.value.trim();
+                            if (val !== req.admin_note) {
+                              await supabase
+                                .from('tour_requests')
+                                .update({ admin_note: val })
+                                .eq('id', req.id);
+                              await loadAll();
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="btn btn-danger"
+                          onClick={async () => {
+                            await supabase.from('tour_requests').delete().eq('id', req.id);
+                            await loadAll();
+                          }}>
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       ) : null}
 
       {tab === 'wallpapers' ? (
