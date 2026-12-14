@@ -292,3 +292,42 @@ export type SupportTicket = {
   admin_reply: string | null;
   created_at: string;
 };
+
+export type ManagedSectionKey =
+  | 'banners'
+  | 'exclusives'
+  | 'panchangam'
+  | 'communities'
+  | 'stories'
+  | 'puja'
+  | 'tours'
+  | 'lotus'
+  | 'explore_store';
+
+export const MANAGED_SECTION_OPTIONS: {
+  key: ManagedSectionKey;
+  label: string;
+  description: string;
+}[] = [
+  { key: 'banners', label: 'Daily Banners (24h)', description: 'Publish & expire 24-hour home news banners' },
+  { key: 'exclusives', label: 'Home Exclusives', description: 'Curate home exclusive feature cards' },
+  { key: 'panchangam', label: 'Panchangam (15-Day)', description: 'Update daily tithi, nakshatra & muhurtams' },
+  { key: 'communities', label: 'Communities & Heads', description: 'Temple communities, Golden Tick & heads' },
+  { key: 'stories', label: 'Stories & Music', description: 'Multilingual spiritual stories, audio & videos' },
+  { key: 'puja', label: 'Pandits & Puja', description: 'Priest verification, services & puja bookings' },
+  { key: 'tours', label: 'Tours & Yatras', description: 'Tour packages & custom tour request quotes' },
+  { key: 'lotus', label: 'Lotus Rewards', description: 'Lotus task rules & devotee point balances' },
+  { key: 'explore_store', label: 'Store, Wallpapers & Support', description: 'Store products, orders, events, wallpapers & tickets' },
+];
+
+export type AdminManager = {
+  id: number;
+  email: string;
+  user_id: string | null;
+  display_name: string;
+  allowed_sections: ManagedSectionKey[];
+  is_active: boolean;
+  added_by: string | null;
+  created_at: string;
+  updated_at?: string;
+};
